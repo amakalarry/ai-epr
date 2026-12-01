@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI-EPR Interactive Companion</title>
+<meta name="description" content="A CASE/UCO extension that records the provenance of non-deterministic AI-assisted forensic triage. Explore the schema, the standards crosswalk, and validate a record in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F6F8FB; --surface:#FFFFFF; --surface2:#F0F3F8; --ink:#0F1B2D; --ink2:#3B4A5E; --muted:#6B7889;
+    --line:#E1E7EF; --line2:#CBD5E1;
+    --navy:#1F3864; --navy2:#2E5A88;
+    --accent:#C2410C; --accentbg:#FFF1E8; --accentline:#F7C9A8;
+    --green:#0F766E; --greenbg:#E3F4F1;
+    --reuse:#64748B; --reusebg:#EEF2F6;
+    --extend:#2E5A88; --extendbg:#E6EEF8;
+    --code:#0F1B2D; --codebg:#FBFCFE;
+    --shadow:0 1px 2px rgba(15,27,45,.04),0 4px 16px rgba(15,27,45,.06);
+    --shadow-lg:0 2px 4px rgba(15,27,45,.04),0 12px 32px rgba(15,27,45,.10);
+    --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#0B1220; --surface:#111A2B; --surface2:#172236; --ink:#E6ECF5; --ink2:#B5C1D3; --muted:#8392A8;
+      --line:#1F2C42; --line2:#2C3B55;
+      --navy:#9DB8E0; --navy2:#7FA3D6;
+      --accent:#FB8A4C; --accentbg:#2A1A10; --accentline:#5A3218;
+      --green:#4FD1BF; --greenbg:#0E2A28;
+      --reuse:#A3B1C4; --reusebg:#1A2538;
+      --extend:#8DB4E8; --extendbg:#14243C;
+      --code:#D7E1EE; --codebg:#0D1524;
+      --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.25);
+      --shadow-lg:0 2px 4px rgba(0,0,0,.3),0 12px 32px rgba(0,0,0,.35);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#0B1220; --surface:#111A2B; --surface2:#172236; --ink:#E6ECF5; --ink2:#B5C1D3; --muted:#8392A8;
+    --line:#1F2C42; --line2:#2C3B55;
+    --navy:#9DB8E0; --navy2:#7FA3D6;
+    --accent:#FB8A4C; --accentbg:#2A1A10; --accentline:#5A3218;
+    --green:#4FD1BF; --greenbg:#0E2A28;
+    --reuse:#A3B1C4; --reusebg:#1A2538;
+    --extend:#8DB4E8; --extendbg:#14243C;
+    --code:#D7E1EE; --codebg:#0D1524;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.25);
+    --shadow-lg:0 2px 4px rgba(0,0,0,.3),0 12px 32px rgba(0,0,0,.35);
+  }
+
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth;scroll-padding-top:72px}
+  body{margin:0;font-family:Inter,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--ink);
+    background:var(--bg);line-height:1.6;-webkit-font-smoothing:antialiased;font-size:15px}
+  code,pre,textarea,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+  @media(max-width:600px){.wrap{padding:0 16px}}
+  a{color:inherit}
+
+  /* top bar */
+  .topbar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 82%,transparent);
+    backdrop-filter:saturate(1.6) blur(12px);-webkit-backdrop-filter:saturate(1.6) blur(12px);
+    border-bottom:1px solid var(--line)}
+  .topbar .wrap{display:flex;align-items:center;gap:20px;height:58px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.2px;text-decoration:none;white-space:nowrap}
+  .brand .mark{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#1F3864,#2E5A88);
+    display:grid;place-items:center;color:#fff;font-size:13px;font-weight:800}
+  .topnav{display:flex;gap:4px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+  .topnav::-webkit-scrollbar{display:none}
+  .topnav a{font-size:13.5px;font-weight:500;color:var(--ink2);text-decoration:none;padding:7px 12px;border-radius:8px;white-space:nowrap}
+  .topnav a:hover{background:var(--surface2);color:var(--ink)}
+  .topnav a.on{color:var(--ink);background:var(--surface2)}
+  .themebtn{flex:0 0 auto;width:36px;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--surface);
+    color:var(--ink2);cursor:pointer;display:grid;place-items:center;padding:0;margin:0}
+  .themebtn:hover{color:var(--ink);border-color:var(--line2)}
+  @media(max-width:720px){.topnav{display:none}}
+
+  /* hero */
+  header.hero{position:relative;overflow:hidden;color:#fff;
+    background:radial-gradient(1200px 500px at 85% -10%,rgba(194,65,12,.28),transparent 60%),
+               radial-gradient(900px 500px at 0% 120%,rgba(46,90,136,.55),transparent 60%),
+               linear-gradient(160deg,#16284A 0%,#1F3864 55%,#14233F 100%)}
+  header.hero::before{content:"";position:absolute;inset:0;opacity:.18;
+    background-image:linear-gradient(rgba(255,255,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.08) 1px,transparent 1px);
+    background-size:36px 36px;mask-image:linear-gradient(180deg,#000 20%,transparent 95%)}
+  .hero .wrap{position:relative;display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center;padding-top:72px;padding-bottom:72px}
+  @media(max-width:900px){.hero .wrap{grid-template-columns:1fr;padding-top:52px;padding-bottom:52px;gap:36px}}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:1.4px;
+    color:#C9D9EE;text-transform:uppercase;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.14)}
+  .eyebrow .pulse{width:7px;height:7px;border-radius:50%;background:#FB8A4C;box-shadow:0 0 0 4px rgba(251,138,76,.22)}
+  .hero h1{margin:18px 0 14px;font-size:clamp(36px,6vw,56px);line-height:1.02;letter-spacing:-1.5px;font-weight:800}
+  .hero h1 em{font-style:normal;background:linear-gradient(90deg,#FFB07F,#FB8A4C);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p.lead{margin:0;color:#D3DFEE;max-width:580px;font-size:17px;line-height:1.6}
+  .cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:28px}
+  .cta a{font-size:14px;font-weight:600;text-decoration:none;padding:11px 18px;border-radius:10px;transition:.15s}
+  .cta .solid{background:#fff;color:#16284A}
+  .cta .solid:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(0,0,0,.25)}
+  .cta .outline{color:#fff;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.06)}
+  .cta .outline:hover{background:rgba(255,255,255,.14)}
+  .stats{display:flex;gap:28px;margin-top:36px;flex-wrap:wrap}
+  .stats div{font-size:12.5px;color:#AFC3DD}
+  .stats b{display:block;font-size:24px;color:#fff;font-weight:800;letter-spacing:-.5px}
+
+  /* hero diagram */
+  .stack{background:rgba(9,18,36,.45);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:18px;
+    box-shadow:0 30px 60px rgba(0,0,0,.3)}
+  .stack .head{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#AFC3DD;margin-bottom:12px}
+  .stack .head .mono{color:#fff;font-size:12.5px}
+  .layers{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .layer{font-size:12.5px;font-weight:600;padding:9px 11px;border-radius:9px;display:flex;align-items:center;justify-content:space-between;
+    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:#E2EAF5}
+  .layer i{font-style:normal;font-size:9.5px;letter-spacing:.6px;text-transform:uppercase;font-weight:800;opacity:.75}
+  .layer.x{background:rgba(46,90,136,.35);border-color:rgba(127,163,214,.35)}
+  .layer.n{background:rgba(194,65,12,.3);border-color:rgba(251,138,76,.6);color:#fff;box-shadow:0 0 0 3px rgba(251,138,76,.12)}
+  .stack .foot{margin-top:12px;font-size:11.5px;color:#8FA6C4;display:flex;align-items:center;gap:8px}
+  .stack .foot .seal{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;background:rgba(79,209,191,.14);color:#7DE3D3;font-weight:600}
+
+  /* sections */
+  section.block{padding:80px 0}
+  section.block + section.block{border-top:1px solid var(--line)}
+  @media(max-width:600px){section.block{padding:56px 0}}
+  .shead{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;align-items:baseline;margin-bottom:32px;max-width:760px}
+  .shead .num{grid-row:span 2;font-size:13px;font-weight:700;color:var(--accent);border:1.5px solid var(--accentline);
+    background:var(--accentbg);width:34px;height:34px;border-radius:10px;display:grid;place-items:center;align-self:start;margin-top:2px}
+  .shead h2{margin:0;font-size:28px;letter-spacing:-.6px;line-height:1.2}
+  .shead p{margin:0;color:var(--muted);font-size:15.5px}
+  .shead p b{color:var(--ink)}
+
+  /* legend */
+  .legend{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+  .chip{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:500;color:var(--ink2);
+    padding:5px 11px;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
+  .dot{width:9px;height:9px;border-radius:3px;display:inline-block}
+
+  /* explorer */
+  .explorer{display:grid;grid-template-columns:1.1fr .9fr;gap:24px}
+  @media(max-width:860px){.explorer{grid-template-columns:1fr}}
+  .facetgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start}
+  @media(max-width:460px){.facetgrid{grid-template-columns:1fr}}
+  .facet{all:unset;box-sizing:border-box;cursor:pointer;border:1px solid var(--line);border-radius:12px;padding:14px 15px;
+    background:var(--surface);transition:border-color .15s,box-shadow .15s,transform .15s;position:relative;display:flex;gap:12px;align-items:flex-start}
+  .facet:hover{border-color:var(--line2);transform:translateY(-1px);box-shadow:var(--shadow)}
+  .facet:focus-visible{outline:2px solid var(--navy2);outline-offset:2px}
+  .facet.active{border-color:var(--navy2);box-shadow:0 0 0 3px color-mix(in srgb,var(--navy2) 18%,transparent),var(--shadow)}
+  .facet.new{border-color:var(--accentline);background:linear-gradient(180deg,var(--accentbg),var(--surface) 70%)}
+  .facet.new.active{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent),var(--shadow)}
+  .facet .idx{flex:0 0 28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:700;
+    background:var(--surface2);color:var(--muted)}
+  .facet.new .idx{background:var(--accent);color:#fff}
+  .facet .fname{font-weight:700;font-size:14.5px;letter-spacing:-.1px;word-break:break-word}
+  .facet .fcap{font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.45}
+  .pill{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.6px;padding:3px 8px;border-radius:999px;text-transform:uppercase}
+  .pill.reuse{background:var(--reusebg);color:var(--reuse)}
+  .pill.extend{background:var(--extendbg);color:var(--extend)}
+  .pill.new{background:var(--accent);color:#fff}
+  .facet .pill{margin-top:8px}
+
+  .detail{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:26px;
+    position:sticky;top:76px;align-self:start;box-shadow:var(--shadow)}
+  .detail .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:6px}
+  .detail .dname{font-size:22px;font-weight:800;letter-spacing:-.4px;margin:0;word-break:break-word}
+  .detail .dkey{font-size:12px;color:var(--muted);margin-top:4px}
+  .detail dl{margin:18px 0 0;display:grid;gap:16px}
+  .detail dt{font-size:11px;font-weight:700;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-bottom:4px}
+  .detail dd{margin:0;font-size:14.5px;color:var(--ink2)}
+  .fields{display:flex;flex-wrap:wrap;gap:6px}
+  .fields code{font-size:12px;background:var(--surface2);color:var(--ink);padding:3px 8px;border-radius:6px;border:1px solid var(--line)}
+  .why{border-left:3px solid var(--navy2);padding:2px 0 2px 14px;color:var(--ink)}
+  .detail.isnew .why{border-left-color:var(--accent)}
+  .navbtns{display:flex;gap:8px;margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+  .navbtns button{flex:1}
+
+  /* table */
+  .tablewrap{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:auto;box-shadow:var(--shadow)}
+  table{width:100%;border-collapse:collapse;font-size:14px;min-width:680px}
+  th,td{padding:13px 16px;text-align:left;border-bottom:1px solid var(--line)}
+  thead th{background:var(--surface2);color:var(--muted);font-size:11.5px;letter-spacing:.8px;text-transform:uppercase;font-weight:700}
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr{transition:background .12s}
+  tbody tr:hover{background:var(--surface2)}
+  tbody tr.isnew{background:var(--accentbg)}
+  tbody tr.isnew td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+  td.fn{font-weight:700}
+  td.c{text-align:center}
+  .tag{display:inline-block;font-size:12.5px;padding:3px 9px;border-radius:7px;background:var(--surface2);color:var(--ink2);border:1px solid var(--line);white-space:nowrap}
+  tr.isnew .tag{background:var(--surface);border-color:var(--accentline)}
+  .none{color:var(--line2)}
+  .tnote{font-size:12.5px;color:var(--muted);margin-top:12px}
+
+  /* compare */
+  .compare{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  @media(max-width:760px){.compare{grid-template-columns:1fr}}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow);position:relative}
+  .card.win{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent),var(--shadow-lg)}
+  .card .ribbon{position:absolute;top:-11px;left:24px;font-size:10.5px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;
+    background:var(--accent);color:#fff;padding:4px 10px;border-radius:999px}
+  .card h3{margin:0;font-size:14px;font-weight:600;color:var(--ink2)}
+  .score{font-size:52px;font-weight:800;letter-spacing:-2px;line-height:1;margin-top:12px;font-variant-numeric:tabular-nums}
+  .card.win .score{color:var(--accent)}
+  .score small{font-size:18px;color:var(--muted);font-weight:600;letter-spacing:0}
+  .segs{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin:18px 0 6px}
+  .segs span{height:10px;border-radius:3px;background:var(--surface2);border:1px solid var(--line)}
+  .segs span.f{background:var(--navy2);border-color:var(--navy2)}
+  .segs span.g{background:var(--accent);border-color:var(--accent)}
+  .cnote{font-size:13.5px;color:var(--muted);margin-top:12px;line-height:1.5}
+  .gapnote{margin-top:20px;display:flex;align-items:center;gap:12px;font-size:14px;color:var(--ink2);
+    background:var(--surface);border:1px dashed var(--line2);border-radius:12px;padding:14px 16px}
+  .gapnote b{color:var(--accent)}
+
+  /* validator */
+  .val{display:grid;grid-template-columns:1.05fr .95fr;gap:20px;align-items:start}
+  @media(max-width:900px){.val{grid-template-columns:1fr}}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+  .panel .ph{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);background:var(--surface2)}
+  .panel .ph .t{font-size:12.5px;font-weight:600;color:var(--ink2);display:flex;align-items:center;gap:8px}
+  .lights{display:flex;gap:6px}
+  .lights i{width:10px;height:10px;border-radius:50%;background:var(--line2)}
+  .status{font-size:12px;font-weight:600;color:var(--muted)}
+  .status.err{color:var(--accent)}
+  textarea{display:block;width:100%;height:440px;font-size:12.5px;line-height:1.6;border:none;padding:16px;resize:vertical;
+    color:var(--code);background:var(--codebg);outline:none;tab-size:2}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;padding:12px 14px;border-top:1px solid var(--line)}
+  button{font:inherit;font-weight:600;font-size:13.5px;border-radius:9px;padding:9px 15px;cursor:pointer;
+    border:1px solid transparent;transition:.15s;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+  button:focus-visible{outline:2px solid var(--navy2);outline-offset:2px}
+  .primary{background:#1F3864;color:#fff}
+  .primary:hover{background:#16284A}
+  :root[data-theme="dark"] .primary{background:#2E5A88}
+  @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .primary{background:#2E5A88}}
+  .ghost{background:var(--surface);color:var(--ink2);border-color:var(--line)}
+  .ghost:hover{border-color:var(--line2);color:var(--ink)}
+  .warn{background:var(--accentbg);color:var(--accent);border-color:var(--accentline)}
+  .warn:hover{filter:brightness(.97)}
+  kbd{font-family:"JetBrains Mono",monospace;font-size:11px;padding:1px 5px;border-radius:4px;border:1px solid var(--line2);color:var(--muted)}
+
+  .results{padding:6px 16px 16px}
+  .summary{display:flex;align-items:center;gap:16px;padding:16px 0 14px;border-bottom:1px solid var(--line)}
+  .ring{--p:0;width:64px;height:64px;border-radius:50%;flex:0 0 64px;display:grid;place-items:center;
+    background:conic-gradient(var(--rc,var(--green)) calc(var(--p)*1%),var(--surface2) 0)}
+  .ring span{width:50px;height:50px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-weight:800;font-size:14px;font-variant-numeric:tabular-nums}
+  .summary .st{font-weight:700;font-size:15.5px}
+  .summary .sd{font-size:13px;color:var(--muted)}
+  .group{margin-top:14px}
+  .group h4{margin:0 0 6px;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .check{display:flex;align-items:flex-start;gap:10px;padding:7px 0;font-size:13.5px}
+  .ic{width:18px;height:18px;border-radius:50%;flex:0 0 18px;display:grid;place-items:center;margin-top:2px}
+  .ic svg{width:10px;height:10px}
+  .ok{background:var(--greenbg);color:var(--green)}
+  .bad{background:var(--accent);color:#fff}
+  .check .ct{font-weight:600}
+  .check .ct code{font-size:12px}
+  .check .cd{color:var(--muted);font-size:12.5px}
+  .check.fail .cd{color:var(--accent)}
+  .empty{padding:48px 12px;text-align:center;color:var(--muted);font-size:14px}
+  .empty .big{width:48px;height:48px;border-radius:14px;background:var(--surface2);display:grid;place-items:center;margin:0 auto 12px;color:var(--ink2)}
+  .privacy{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);margin-top:14px}
+
+  footer{padding:40px 0 56px;color:var(--muted);font-size:13.5px;border-top:1px solid var(--line)}
+  footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+  footer p{margin:0;max-width:640px}
+  footer code{font-size:12.5px;background:var(--surface2);padding:2px 6px;border-radius:5px;color:var(--ink)}
+  @media (prefers-reduced-motion: reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="wrap">
+    <a class="brand" href="#top"><span class="mark">AE</span>AI-EPR</a>
+    <nav class="topnav" id="topnav">
+      <a href="#explorer">Schema</a>
+      <a href="#crosswalk">Crosswalk</a>
+      <a href="#compare">Completeness</a>
+      <a href="#validator">Validator</a>
+    </nav>
+    <button class="themebtn" id="themebtn" aria-label="Toggle colour theme" title="Toggle theme">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    </button>
+  </div>
+</div>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow"><span class="pulse"></span>Interactive Companion</span>
+      <h1>Court-defensible provenance for <em>non-deterministic</em> AI.</h1>
+      <p class="lead">AI-EPR is a CASE/UCO extension that records exactly how an AI-assisted forensic triage
+      result was produced, so it can be restated, re-run and challenged. Explore the schema, see how each field
+      maps to admissibility standards, and validate a record right in your browser.</p>
+      <div class="cta">
+        <a class="solid" href="#explorer">Explore the schema</a>
+        <a class="outline" href="#validator">Try the validator</a>
+      </div>
+      <div class="stats">
+        <div><b>8</b>Facets per record</div>
+        <div><b>1</b>Genuinely new facet</div>
+        <div><b>12/12</b>Max completeness</div>
+      </div>
+    </div>
+    <div class="stack" aria-hidden="true">
+      <div class="head"><span class="mono">case:InvestigativeAction</span><span>AI-EPR bundle</span></div>
+      <div class="layers" id="herolayers"></div>
+      <div class="foot"><span class="seal">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        sealed</span> sha256 signature over the full record</div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="block" id="explorer"><div class="wrap">
+  <div class="shead">
+    <span class="num">01</span>
+    <h2>Schema Explorer</h2>
+    <p>An AI-EPR record is a bundle of eight Facets on a CASE <code>InvestigativeAction</code>.
+    Select a Facet to see what it captures, which CASE/UCO concept it builds on, and why it matters in court.</p>
+  </div>
+  <div class="legend">
+    <span class="chip"><i class="dot" style="background:var(--reuse)"></i>Reuse: CASE already provides</span>
+    <span class="chip"><i class="dot" style="background:var(--extend)"></i>Extend: builds on CASE</span>
+    <span class="chip"><i class="dot" style="background:var(--accent)"></i>New: the contribution</span>
+  </div>
+  <div class="explorer">
+    <div class="facetgrid" id="facetgrid" role="tablist" aria-label="AI-EPR facets"></div>
+    <div class="detail" id="detail" role="tabpanel" aria-live="polite"></div>
+  </div>
+</div></section>
+
+<section class="block" id="crosswalk"><div class="wrap">
+  <div class="shead">
+    <span class="num">02</span>
+    <h2>Standards Crosswalk</h2>
+    <p>How each Facet satisfies an admissibility or quality requirement, and where it sits relative to CASE/UCO.
+    Only one row is <b>new</b>: the parameters no existing CASE concept can express.</p>
+  </div>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Facet</th><th>Daubert</th><th>ISO/IEC 17025</th><th>FRE 707</th><th class="c">CASE/UCO</th></tr></thead>
+      <tbody id="cwbody"></tbody>
+    </table>
+  </div>
+  <p class="tnote">A dash means the Facet is not the primary means of meeting that requirement.</p>
+</div></section>
+
+<section class="block" id="compare"><div class="wrap">
+  <div class="shead">
+    <span class="num">03</span>
+    <h2>Completeness by Construction</h2>
+    <p>The maximum Provenance Completeness Score (0 to 12) each record format can attain, given what it is able to
+    represent at all.</p>
+  </div>
+  <div class="compare" id="comparegrid"></div>
+  <div class="gapnote">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 20px;color:var(--accent)"><path d="M12 5v14M5 12l7-7 7 7"/></svg>
+    <span>The <b>+4</b> gap between plain CASE and AI-EPR is exactly the non-deterministic provenance this work adds, and nothing more.</span>
+  </div>
+</div></section>
+
+<section class="block" id="validator"><div class="wrap">
+  <div class="shead">
+    <span class="num">04</span>
+    <h2>Live Record Validator</h2>
+    <p>The same structural checks the reference implementation runs, ported to the browser. Edit the record,
+    or press <b>Break something</b> to watch a check fail.</p>
+  </div>
+  <div class="val">
+    <div class="panel">
+      <div class="ph">
+        <span class="t"><span class="lights"><i></i><i></i><i></i></span><span class="mono">record.jsonld</span></span>
+        <span class="status" id="jsonstatus">Valid JSON</span>
+      </div>
+      <textarea id="record" spellcheck="false" aria-label="AI-EPR record JSON"></textarea>
+      <div class="btns">
+        <button class="primary" id="btnval">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+          Validate <kbd style="border-color:rgba(255,255,255,.3);color:rgba(255,255,255,.7)">Ctrl ⏎</kbd></button>
+        <button class="warn" id="btnbreak">Break something</button>
+        <button class="ghost" id="btnreset">Reset sample</button>
+        <button class="ghost" id="btncopy">Copy</button>
+      </div>
+    </div>
+    <div>
+      <div class="panel">
+        <div class="ph"><span class="t">Validation results</span><span class="status" id="runstatus">Not run</span></div>
+        <div class="results" id="results"></div>
+      </div>
+      <div class="privacy">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Runs entirely in your browser. Nothing leaves your device.
+      </div>
+    </div>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <p>Companion to “AI-EPR: A CASE/UCO Extension for Court-Defensible Provenance of Non-Deterministic
+  AI-Assisted Forensic Triage.” Validator logic mirrors <code>aiepr.py</code>. The sample record is illustrative.</p>
+  <p><a href="#top">Back to top ↑</a></p>
+</div></footer>
+
+<script>
+const CASE_CTX="https://ontology.caseontology.org/case/case.jsonld";
+const FACETS=[
+ {k:"ModelIdentity",cls:"extend",cap:"Tool, model version, exact model-weight hash, update lineage",
+  fields:["aiepr:tool","aiepr:modelVersion","aiepr:modelWeightHash"],
+  anchor:"Extends CASE Tool provenance",why:"Identifies a model by what it computes (the weight hash), not by a version label that may point to silently updated weights."},
+ {k:"InferenceParameters",cls:"new",cap:"Temperature, top-p / top-k, random seed, decoding strategy, quantization",
+  fields:["temperature","top_p","top_k","seed","decoding","quantization"],
+  anchor:"No antecedent in CASE/UCO",why:"The stochastic controls that determine whether an AI output can be reproduced. This is the contribution: the one facet CASE cannot express."},
+ {k:"TaskContext",cls:"extend",cap:"Prompt hash, parameters, thresholds",
+  fields:["promptHash"],
+  anchor:"Extends CASE Action",why:"Records exactly what was asked of the tool, so the task can be restated and re-run."},
+ {k:"InputBinding",cls:"reuse",cap:"Input artifact hash, chain-of-custody reference",
+  fields:["uco-core:hash","case:custodyRef"],
+  anchor:"Reuses CASE chain of custody",why:"Ties the AI analysis to the exact source artifact and its existing custody history."},
+ {k:"Output",cls:"extend",cap:"Value, confidence, ranked alternatives",
+  fields:["value","confidence"],
+  anchor:"Extends CASE Action result",why:"The result the examiner acted on, together with its confidence."},
+ {k:"Adjudication",cls:"reuse",cap:"Examiner, decision, rationale, timestamp",
+  fields:["examiner","decision","rationale"],
+  anchor:"Reuses CASE Identity / Role",why:"Records the human judgment on the AI lead (accept, reject or escalate) as part of the record itself."},
+ {k:"Corroboration",cls:"reuse",cap:"Links to independent forensic artifacts",
+  fields:["uco-core:Relationship"],
+  anchor:"Reuses CASE Relationship",why:"Encodes the “lead, not exhibit” posture structurally: the AI result must be backed by independent evidence."},
+ {k:"Integrity",cls:"reuse",cap:"Tamper-evident signature over the record",
+  fields:["aiepr:recordSignature"],
+  anchor:"Reuses CASE Hash / marking",why:"Any later alteration of the record is detectable by recomputing the signature."}
+];
+const CROSS=[
+ ["ModelIdentity","Error rate","Method control","Process","extend"],
+ ["InferenceParameters","Testability","Procedure","Inputs","new"],
+ ["TaskContext","Testability","Procedure","Inputs","extend"],
+ ["InputBinding","-","Traceability","-","reuse"],
+ ["Output","Error rate","Records","Validity","extend"],
+ ["Adjudication","Gen. acceptance","Competence","Oversight","reuse"],
+ ["Corroboration","-","-","Reliability","reuse"],
+ ["Integrity","-","Records","-","reuse"]
+];
+const COMPARE=[
+ {n:"Free-text notes",s:3,note:"No hash binding, no seal, and no slot for inference parameters."},
+ {n:"Plain CASE",s:8,note:"Custody, integrity and adjudication, but no inference parameters or weight hash."},
+ {n:"AI-EPR",s:12,note:"Adds exactly the dimensions the other formats cannot represent.",win:true}
+];
+const SAMPLE={
+ "@context":[CASE_CTX],
+ "@type":"InvestigativeAction",
+ "name":"ai-assisted-triage",
+ "action:instrument":{"@type":"Tool","aiepr:tool":"triage-classifier",
+   "aiepr:modelVersion":"v2.3","aiepr:modelWeightHash":"sha256:2233b037d5f53c13aa5b528f5b2a3ee4680cee765be409bbc40e61aa9968ff18"},
+ "aiepr:inferenceParameters":{"temperature":0.0,"top_p":1.0,"top_k":null,"seed":42,"decoding":"greedy","quantization":"int8"},
+ "aiepr:taskContext":{"promptHash":"sha256:95c976b1..."},
+ "action:input":{"uco-core:hash":"sha256:1849465c...","case:custodyRef":"case:coc/item-004"},
+ "action:output":{"value":"needs-review","confidence":0.83},
+ "aiepr:adjudication":{"examiner":"examiner-07","decision":"escalate","rationale":"corroborated by file-system timeline"},
+ "aiepr:recordSignature":"sha256:9f1c0b4a..."
+};
+const LABEL={new:"New: the contribution",extend:"Extends CASE",reuse:"Reuses CASE"};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+
+// ---- theme ----
+(function(){
+  const root=document.documentElement;
+  let saved=null; try{saved=localStorage.getItem('aiepr-theme');}catch(e){}
+  if(saved) root.setAttribute('data-theme',saved);
+  $('themebtn').onclick=()=>{
+    const cur=root.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+    const next=cur==='dark'?'light':'dark';
+    root.setAttribute('data-theme',next);
+    try{localStorage.setItem('aiepr-theme',next);}catch(e){}
+  };
+})();
+
+// ---- hero stack ----
+$('herolayers').innerHTML=FACETS.map(f=>
+  `<div class="layer ${f.cls==='new'?'n':f.cls==='extend'?'x':''}">${f.k}<i>${f.cls}</i></div>`).join('');
+
+// ---- schema explorer ----
+const grid=$('facetgrid'), detail=$('detail');
+let current=0;
+FACETS.forEach((f,i)=>{
+  const b=document.createElement('button');
+  b.className='facet'+(f.cls==='new'?' new':'');
+  b.setAttribute('role','tab');
+  b.innerHTML=`<span class="idx">${i+1}</span><span><div class="fname">${f.k}</div>
+    <div class="fcap">${f.cap}</div><span class="pill ${f.cls}">${f.cls}</span></span>`;
+  b.onclick=()=>select(i);
+  grid.appendChild(b);
+});
+grid.addEventListener('keydown',e=>{
+  const cols=matchMedia('(max-width:460px)').matches?1:2;
+  const m={ArrowRight:1,ArrowLeft:-1,ArrowDown:cols,ArrowUp:-cols}[e.key];
+  if(m===undefined) return;
+  e.preventDefault();
+  const n=Math.min(FACETS.length-1,Math.max(0,current+m));
+  select(n); grid.children[n].focus();
+});
+function select(i){
+  current=i;
+  [...grid.children].forEach((x,j)=>{x.classList.toggle('active',j===i);x.setAttribute('aria-selected',j===i);x.tabIndex=j===i?0:-1;});
+  const f=FACETS[i];
+  detail.classList.toggle('isnew',f.cls==='new');
+  detail.innerHTML=`<div class="top"><div><p class="dname">${f.k}</p>
+     <div class="dkey mono">Facet ${i+1} of ${FACETS.length}</div></div>
+     <span class="pill ${f.cls}">${LABEL[f.cls]}</span></div>
+   <dl>
+     <div><dt>Captures</dt><dd>${f.cap}</dd></div>
+     <div><dt>Record fields</dt><dd class="fields">${f.fields.map(x=>`<code>${x}</code>`).join('')}</dd></div>
+     <div><dt>CASE/UCO anchor</dt><dd>${f.anchor}</dd></div>
+     <div><dt>Why it matters in court</dt><dd class="why">${f.why}</dd></div>
+   </dl>
+   <div class="navbtns">
+     <button class="ghost" ${i===0?'disabled style="opacity:.4;cursor:default"':''} onclick="select(${i-1})">← Previous</button>
+     <button class="ghost" ${i===FACETS.length-1?'disabled style="opacity:.4;cursor:default"':''} onclick="select(${i+1})">Next →</button>
+   </div>`;
+}
+select(0);
+
+// ---- crosswalk ----
+$('cwbody').innerHTML=CROSS.map(r=>{
+  const cell=v=>v==='-'?'<span class="none">-</span>':`<span class="tag">${v}</span>`;
+  return `<tr class="${r[4]==='new'?'isnew':''}"><td class="fn">${r[0]}</td><td>${cell(r[1])}</td><td>${cell(r[2])}</td><td>${cell(r[3])}</td>
+    <td class="c"><span class="pill ${r[4]}">${r[4]}</span></td></tr>`;
+}).join('');
+
+// ---- comparison ----
+const base=COMPARE[1].s;
+$('comparegrid').innerHTML=COMPARE.map(c=>{
+  const segs=Array.from({length:12},(_,i)=>`<span class="${i<c.s?(c.win&&i>=base?'g':'f'):''}"></span>`).join('');
+  return `<div class="card${c.win?' win':''}">${c.win?'<span class="ribbon">This work</span>':''}
+    <h3>${c.n}</h3><div class="score">${c.s}<small> / 12</small></div>
+    <div class="segs">${segs}</div><div class="cnote">${c.note}</div></div>`;
+}).join('');
+
+// ---- validator (mirrors aiepr.py validate_structure) ----
+const REQ=["action:instrument","aiepr:inferenceParameters","action:input","action:output","aiepr:adjudication","aiepr:recordSignature"];
+const REQP=["temperature","top_p","top_k","seed","decoding","quantization"];
+const TICK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+const CROSSX='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+const ta=$('record'), out=$('results');
+
+function emptyState(){
+  out.innerHTML=`<div class="empty"><div class="big">${TICK.replace('stroke-width="4"','stroke-width="2.5" width="22" height="22"')}</div>
+    Press <b>Validate</b> to run ${2+REQ.length+REQP.length+1} checks against the record.</div>`;
+  $('runstatus').textContent='Not run'; $('runstatus').className='status';
+}
+function loadSample(){ta.value=JSON.stringify(SAMPLE,null,2);checkJson();emptyState();}
+function breakIt(){
+  try{
+    const r=JSON.parse(ta.value);
+    const ip=r["aiepr:inferenceParameters"];
+    const left=ip?REQP.filter(p=>p in ip):[];
+    if(left.length){delete ip[left[Math.floor(Math.random()*left.length)]];}
+    else if("aiepr:recordSignature" in r){delete r["aiepr:recordSignature"];}
+    else {const ks=REQ.filter(k=>k in r); if(ks.length) delete r[ks[0]];}
+    ta.value=JSON.stringify(r,null,2);
+  }catch(e){}
+  validate();
+}
+function checkJson(){
+  const s=$('jsonstatus');
+  try{JSON.parse(ta.value);s.textContent='Valid JSON';s.className='status';return true;}
+  catch(e){s.textContent='JSON syntax error';s.className='status err';return false;}
+}
+function row(ok,title,desc){
+  return `<div class="check ${ok?'':'fail'}"><div class="ic ${ok?'ok':'bad'}">${ok?TICK:CROSSX}</div>
+    <div><div class="ct">${title}</div><div class="cd">${desc}</div></div></div>`;
+}
+function validate(){
+  let rec;
+  try{rec=JSON.parse(ta.value);}
+  catch(e){
+    out.innerHTML=`<div class="group">${row(false,"Valid JSON","Could not parse: "+esc(e.message))}</div>`;
+    $('runstatus').textContent='Failed';$('runstatus').className='status err';return;
+  }
+  if(rec===null||typeof rec!=='object'||Array.isArray(rec)) rec={};
+  const groups={"Context":[],"Required facets":[],"Inference parameters":[],"Integrity":[]};
+  let passed=0,total=0;
+  const add=(g,ok,t,d)=>{groups[g].push(row(ok,t,d));total++;if(ok)passed++;};
+
+  add("Context",JSON.stringify(rec["@context"])===JSON.stringify([CASE_CTX]),"CASE JSON-LD context","Record declares the CASE <code>@context</code>.");
+  REQ.forEach(k=>{const ok=k in rec;add("Required facets",ok,`<code>${k}</code>`,ok?"Present":"Missing required facet or field");});
+  const ipRaw=rec["aiepr:inferenceParameters"];
+  const ip=(ipRaw&&typeof ipRaw==='object')?ipRaw:{};
+  REQP.forEach(p=>{const ok=p in ip;add("Inference parameters",ok,`<code>${p}</code>`,ok?"Recorded":"Missing non-deterministic parameter");});
+  const wh=(rec["action:instrument"]||{})["aiepr:modelWeightHash"];
+  const whOk=typeof wh==="string"&&wh.startsWith("sha256:");
+  add("Integrity",whOk,"Model-weight hash",whOk?"Present and well formed":"Missing, or not a sha256 hash");
+  const sig=rec["aiepr:recordSignature"];
+  const sigOk=typeof sig==="string"&&sig.startsWith("sha256:");
+  add("Integrity",sigOk,"Record signature",sigOk?"Tamper-evident seal present":"Missing signature");
+
+  const pass=passed===total, pct=Math.round(passed/total*100);
+  let html=`<div class="summary"><div class="ring" style="--p:${pct};--rc:${pass?'var(--green)':'var(--accent)'}"><span>${passed}/${total}</span></div>
+    <div><div class="st" style="color:${pass?'var(--green)':'var(--accent)'}">${pass?'Record is AI-EPR complete':'Record is incomplete'}</div>
+    <div class="sd">${pass?'All required provenance is captured.':`${total-passed} required provenance check${total-passed>1?'s':''} failed.`}</div></div></div>`;
+  for(const [g,rows] of Object.entries(groups)) html+=`<div class="group"><h4>${g}</h4>${rows.join('')}</div>`;
+  out.innerHTML=html;
+  $('runstatus').textContent=pass?'Passed':'Failed';
+  $('runstatus').className='status'+(pass?'':' err');
+}
+$('btnval').onclick=validate;
+$('btnreset').onclick=loadSample;
+$('btnbreak').onclick=breakIt;
+$('btncopy').onclick=async e=>{
+  const b=e.currentTarget;
+  try{await navigator.clipboard.writeText(ta.value);b.textContent='Copied';}
+  catch(err){ta.select();b.textContent='Selected';}
+  setTimeout(()=>b.textContent='Copy',1400);
+};
+ta.addEventListener('input',checkJson);
+ta.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();validate();}
+  if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();const s=ta.selectionStart;ta.setRangeText('  ',s,ta.selectionEnd,'end');}
+});
+loadSample();
+
+// ---- active nav link ----
+const links=[...document.querySelectorAll('#topnav a')];
+const io=new IntersectionObserver(es=>es.forEach(en=>{
+  if(en.isIntersecting) links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+en.target.id));
+}),{rootMargin:'-45% 0px -50% 0px'});
+document.querySelectorAll('section.block').forEach(s=>io.observe(s));
+</script>
+</body>
+</html>
