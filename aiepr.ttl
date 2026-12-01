@@ -1,0 +1,67 @@
+@prefix aiepr:   <https://amakalarry.github.io/ai-epr/ns#> .
+@prefix case:     <https://ontology.caseontology.org/case/investigation#> .
+@prefix uco-core: <https://ontology.unifiedcyberontology.org/uco/core#> .
+@prefix owl:      <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs:     <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:      <http://www.w3.org/2001/XMLSchema#> .
+
+#################################################################
+#  AI-EPR ontology — a CASE/UCO extension for the provenance of
+#  non-deterministic AI-assisted forensic triage.
+#  (Proposed extension profile; IRIs are placeholders pending a
+#   CASE community change proposal. Facets follow the UCO Facet pattern.)
+#################################################################
+
+aiepr: a owl:Ontology ;
+    rdfs:label "AI-EPR: AI Provenance extension for CASE/UCO" ;
+    rdfs:comment "Captures the non-deterministic provenance of AI-assisted forensic decisions as Facets on a CASE analytic action." ;
+    owl:versionInfo "0.1.0" .
+
+### ---- Facet classes (each subclasses the UCO Facet) --------------------
+aiepr:ModelIdentityFacet       a owl:Class ; rdfs:subClassOf uco-core:Facet ;
+    rdfs:label "Model Identity Facet" ;
+    rdfs:comment "Identity of the model, including the exact model-weight hash." .
+aiepr:InferenceParametersFacet a owl:Class ; rdfs:subClassOf uco-core:Facet ;
+    rdfs:label "Inference Parameters Facet" ;
+    rdfs:comment "The non-deterministic controls of the inference (the AI-EPR contribution)." .
+aiepr:TaskContextFacet         a owl:Class ; rdfs:subClassOf uco-core:Facet .
+aiepr:InputBindingFacet        a owl:Class ; rdfs:subClassOf uco-core:Facet .
+aiepr:OutputFacet              a owl:Class ; rdfs:subClassOf uco-core:Facet .
+aiepr:AdjudicationFacet        a owl:Class ; rdfs:subClassOf uco-core:Facet .
+aiepr:CorroborationFacet       a owl:Class ; rdfs:subClassOf uco-core:Facet .
+aiepr:IntegrityFacet           a owl:Class ; rdfs:subClassOf uco-core:Facet .
+
+### ---- Non-deterministic inference properties (the core) ----------------
+aiepr:temperature  a owl:DatatypeProperty ; rdfs:domain aiepr:InferenceParametersFacet ; rdfs:range xsd:decimal ;
+    rdfs:comment "Sampling temperature in force for the decision." .
+aiepr:topP         a owl:DatatypeProperty ; rdfs:domain aiepr:InferenceParametersFacet ; rdfs:range xsd:decimal .
+aiepr:topK         a owl:DatatypeProperty ; rdfs:domain aiepr:InferenceParametersFacet ; rdfs:range xsd:integer .
+aiepr:seed         a owl:DatatypeProperty ; rdfs:domain aiepr:InferenceParametersFacet ; rdfs:range xsd:integer ;
+    rdfs:comment "Random seed in force for the decision." .
+aiepr:decoding     a owl:DatatypeProperty ; rdfs:domain aiepr:InferenceParametersFacet ; rdfs:range xsd:string .
+aiepr:quantization a owl:DatatypeProperty ; rdfs:domain aiepr:InferenceParametersFacet ; rdfs:range xsd:string .
+
+### ---- Model identity ---------------------------------------------------
+aiepr:tool            a owl:DatatypeProperty ; rdfs:domain aiepr:ModelIdentityFacet ; rdfs:range xsd:string .
+aiepr:modelVersion    a owl:DatatypeProperty ; rdfs:domain aiepr:ModelIdentityFacet ; rdfs:range xsd:string .
+aiepr:modelWeightHash a owl:DatatypeProperty ; rdfs:domain aiepr:ModelIdentityFacet ; rdfs:range xsd:string ;
+    rdfs:comment "Hash of the exact model weights; a change is a revalidation trigger." .
+
+### ---- Other properties -------------------------------------------------
+aiepr:promptHash  a owl:DatatypeProperty ; rdfs:domain aiepr:TaskContextFacet ; rdfs:range xsd:string .
+aiepr:custodyRef  a owl:DatatypeProperty ; rdfs:domain aiepr:InputBindingFacet ; rdfs:range xsd:string .
+aiepr:value       a owl:DatatypeProperty ; rdfs:domain aiepr:OutputFacet ; rdfs:range xsd:string .
+aiepr:confidence  a owl:DatatypeProperty ; rdfs:domain aiepr:OutputFacet ; rdfs:range xsd:decimal .
+aiepr:examiner    a owl:DatatypeProperty ; rdfs:domain aiepr:AdjudicationFacet ; rdfs:range xsd:string .
+aiepr:decision    a owl:DatatypeProperty ; rdfs:domain aiepr:AdjudicationFacet ; rdfs:range xsd:string .
+aiepr:rationale   a owl:DatatypeProperty ; rdfs:domain aiepr:AdjudicationFacet ; rdfs:range xsd:string .
+aiepr:recordSignature a owl:DatatypeProperty ; rdfs:range xsd:string ;
+    rdfs:comment "Tamper-evident signature over the canonical record." .
+
+### ---- Facet-linking properties (mirror uco-core:hasFacet) --------------
+aiepr:hasModelIdentity      a owl:ObjectProperty ; rdfs:range aiepr:ModelIdentityFacet .
+aiepr:hasInferenceParameters a owl:ObjectProperty ; rdfs:range aiepr:InferenceParametersFacet .
+aiepr:hasTaskContext        a owl:ObjectProperty ; rdfs:range aiepr:TaskContextFacet .
+aiepr:hasInputBinding       a owl:ObjectProperty ; rdfs:range aiepr:InputBindingFacet .
+aiepr:hasOutput             a owl:ObjectProperty ; rdfs:range aiepr:OutputFacet .
+aiepr:hasAdjudication       a owl:ObjectProperty ; rdfs:range aiepr:AdjudicationFacet .

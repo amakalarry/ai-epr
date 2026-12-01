@@ -1,0 +1,42 @@
+@prefix sh:       <http://www.w3.org/ns/shacl#> .
+@prefix aiepr:   <https://amakalarry.github.io/ai-epr/ns#> .
+@prefix case:     <https://ontology.caseontology.org/case/investigation#> .
+@prefix xsd:      <http://www.w3.org/2001/XMLSchema#> .
+
+#################################################################
+#  AI-EPR SHACL shapes — machine-checkable conformance for an
+#  AI-EPR record. Validates with pySHACL / any SHACL engine.
+#################################################################
+
+### A conformant record is a CASE InvestigativeAction carrying the
+### reproducibility-critical Facets and a signature.
+aiepr:RecordShape a sh:NodeShape ;
+    sh:targetClass case:InvestigativeAction ;
+    sh:property [ sh:path aiepr:hasModelIdentity ;       sh:minCount 1 ;
+                  sh:message "Record must carry a ModelIdentity Facet." ] ;
+    sh:property [ sh:path aiepr:hasInferenceParameters ; sh:minCount 1 ;
+                  sh:message "Record must carry an InferenceParameters Facet (the non-deterministic provenance)." ] ;
+    sh:property [ sh:path aiepr:hasInputBinding ;        sh:minCount 1 ;
+                  sh:message "Record must bind the input artifact to chain of custody." ] ;
+    sh:property [ sh:path aiepr:hasOutput ;              sh:minCount 1 ] ;
+    sh:property [ sh:path aiepr:hasAdjudication ;        sh:minCount 1 ] ;
+    sh:property [ sh:path aiepr:recordSignature ;        sh:minCount 1 ;
+                  sh:pattern "^sha256:" ;
+                  sh:message "Record must be sealed with a sha256 signature." ] .
+
+### The non-deterministic core: temperature, seed and decoding are mandatory.
+aiepr:InferenceParametersShape a sh:NodeShape ;
+    sh:targetClass aiepr:InferenceParametersFacet ;
+    sh:property [ sh:path aiepr:temperature ; sh:minCount 1 ; sh:nodeKind sh:Literal ;
+                  sh:message "Sampling temperature is required for reproducibility." ] ;
+    sh:property [ sh:path aiepr:seed ;        sh:minCount 1 ; sh:datatype xsd:integer ;
+                  sh:message "Random seed is required for reproducibility." ] ;
+    sh:property [ sh:path aiepr:decoding ;    sh:minCount 1 ; sh:datatype xsd:string ;
+                  sh:message "Decoding strategy is required." ] .
+
+### Model identity must carry the exact weight hash.
+aiepr:ModelIdentityShape a sh:NodeShape ;
+    sh:targetClass aiepr:ModelIdentityFacet ;
+    sh:property [ sh:path aiepr:modelWeightHash ; sh:minCount 1 ;
+                  sh:pattern "^sha256:" ;
+                  sh:message "Exact model-weight hash is required (not a version label alone)." ] .
